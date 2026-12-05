@@ -1,0 +1,20 @@
+name: RBI access test
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check official sites
+        run: |
+          for url in \
+            "https://www.rbi.org.in/" \
+            "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx" \
+            "https://data.rbi.org.in/" \
+            "https://www.fbil.org.in/" \
+            "https://www.ccilindia.com/" \
+            "https://www.mospi.gov.in/"
+          do
+            result=$(curl -s -o /dev/null -L -m 40 -w "HTTP %{http_code}, %{size_download} bytes" -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36" "$url" || true)
+            echo "$url  =>  $result"
+          done
