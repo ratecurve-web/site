@@ -1,0 +1,42 @@
+name: RBI pdf test
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and read auction PDFs
+        run: |
+          set +e
+          sudo apt-get install -y -qq poppler-utils > /dev/null
+          python3 - <<'PY'
+          import re, subprocess, urllib.parse
+          UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+          def get(url, out):
+              subprocess.run(["curl", "-s", "-L", "-m", "60", "-A", UA, url, "-o", out])
+          get("https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx", "pr.html")
+          html = open("pr.html", encoding="utf-8", errors="ignore").read()
+          items = []
+          for m in re.finditer(r"<img alt='PDF - ([^']*)'", html):
+              chunk = html[max(0, m.start() - 500):m.start()]
+              hrefs = re.findall(r"href=['\"]?([^'\" >]+)", chunk)
+              if hrefs:
+                  items.append((m.group(1), urllib.parse.urljoin("https://www.rbi.org.in/Scripts/", hrefs[-1])))
+          print("PDF links found on the page:", len(items))
+          for t, u in items[:12]:
+              print(" -", t, "->", u)
+          for w in ["Cut-off", "Full Auction Results", "Treasury Bills"]:
+              pick = [x for x in items if w in x[0]]
+              if not pick:
+                  print("\nNo link found for", w)
+                  continue
+              t, u = pick[0]
+              print("\n=== Downloading:", t)
+              print(u)
+              get(u, "doc.pdf")
+              print(subprocess.run(["file", "doc.pdf"], capture_output=True, text=True).stdout.strip())
+              r = subprocess.run(["pdftotext", "-layout", "doc.pdf", "-"], capture_output=True, text=True)
+              lines = [l for l in r.stdout.splitlines() if l.strip()]
+              print("text lines:", len(lines))
+              print("\n".join(lines[:25]))
+          PY
