@@ -1,0 +1,35 @@
+name: RBI data test
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      UA: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+    steps:
+      - name: Run data tests
+        run: |
+          set +e
+          echo "=== 1. RBI press release list: lines mentioning Auction ==="
+          curl -s -L -m 40 -A "$UA" "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx" -o pr.html
+          echo "page size: $(wc -c < pr.html) bytes"
+          echo "word Auction appears: $(grep -oi 'auction' pr.html | wc -l) times"
+          grep -oi '[^>]*auction[^<]*' pr.html | head -12
+          echo
+          echo "=== 2. RBI press release RSS feed ==="
+          curl -s -L -m 40 -A "$UA" "https://www.rbi.org.in/pressreleases_rss.xml" -o rss.xml
+          echo "feed size: $(wc -c < rss.xml) bytes, items: $(grep -o '<item>' rss.xml | wc -l)"
+          grep -o '<title>[^<]*' rss.xml | head -10
+          echo
+          echo "=== 3. RBI home page: policy rate lines ==="
+          curl -s -L -m 40 -A "$UA" "https://www.rbi.org.in/" -o home.html
+          grep -oi '[^>]*repo rate[^<]*' home.html | head -6
+          echo
+          echo "=== 4. Free news feed (Google News RSS) ==="
+          curl -s -L -m 40 -A "$UA" "https://news.google.com/rss/search?q=RBI+G-Sec+auction&hl=en-IN&gl=IN&ceid=IN:en" -o news.xml
+          echo "feed size: $(wc -c < news.xml) bytes, items: $(grep -o '<item>' news.xml | wc -l)"
+          grep -o '<title>[^<]*' news.xml | head -6
+          echo
+          echo "=== 5. FBIL page: data script names ==="
+          curl -s -L -m 40 -A "$UA" "https://www.fbil.org.in/" -o fbil.html
+          grep -o 'src="[^"]*\.js"' fbil.html | head -8
