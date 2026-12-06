@@ -193,15 +193,21 @@ footer a{color:#7FD4CC}
     var meta = el('p', 'Auction of ' + fdate(latest.date) + ' · Devolvement on Primary Dealers: ' + (latest.devolvement || '—') + ' · RBI press release ' + (latest.press_release || '') + ' · ', 'note');
     if (latest.pdf_url) meta.appendChild(link(latest.pdf_url, 'Official RBI PDF'));
     body.appendChild(meta);
-    // earlier results
+    // earlier results: always visible, newest first
     if (list.length > 1) {
-      var det = el('details'); det.style.marginTop = '12px';
-      det.appendChild(el('summary', 'Earlier results'));
+      var h = el('h2', 'Earlier results'); h.style.marginTop = '22px'; body.appendChild(h);
       list.slice(1, 11).forEach(function (a) {
-        var line = fdate(a.date) + ': ' + (a.securities || []).map(function (s) { return s.name + ' at ' + s.cutoff_yield.toFixed(4) + '%'; }).join(' · ');
-        var p = el('div', line, 'kv'); det.appendChild(p);
+        var box = el('div'); box.style.cssText = 'padding:10px 0;border-bottom:1px solid #E8E5DC;font-size:14px';
+        var head = el('div', fdate(a.date) + (a.press_release ? ' · RBI press release ' + a.press_release : ''), null); head.style.cssText = 'font-size:12px;color:#4A5565;margin-bottom:4px';
+        box.appendChild(head);
+        (a.securities || []).forEach(function (s) {
+          var line = el('div', null, 'kv'); line.style.padding = '3px 0'; line.style.border = '0';
+          line.appendChild(el('span', s.name));
+          line.appendChild(el('span', s.cutoff_yield.toFixed(4) + '%  ·  price ' + s.cutoff_price.toFixed(2) + '  ·  accepted ₹' + inr(s.accepted_cr) + ' Cr', 'mono'));
+          box.appendChild(line);
+        });
+        body.appendChild(box);
       });
-      body.appendChild(det);
     }
     // key tiles from latest auction
     var tiles = $('tiles');
