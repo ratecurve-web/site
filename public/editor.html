@@ -28,6 +28,7 @@ ol{margin:6px 0 0;padding-left:20px;font-size:14px}
 <label>Extra line text (optional)</label><textarea id="vx"></textarea>
 </div>
 
+<h2>Market levels (India 10-year previous close etc.)</h2><div class="box"><p class="hint">Example: label India 10Y G-Sec previous close, value 6.612%, change -2 bp, date 5th Dec 2026, source Desk entry. Rows left empty are hidden.</p><div id="mk"></div><button type="button" id="addmk">Add level</button></div>
 <h2>This week ahead</h2><div class="box"><div id="week"></div><button type="button" id="addwk">Add item</button></div>
 <h2>Central banks</h2><div class="box"><div id="cb"></div><button type="button" id="addcb">Add bank</button></div>
 <h2>Headlines (link only, do not paste article text)</h2><div class="box"><div id="news"></div><button type="button" id="addnw">Add headline</button></div>
@@ -49,24 +50,25 @@ function row(host,fields,vals){
   var x=document.createElement('button');x.type='button';x.className='x';x.textContent='Remove';x.onclick=function(){r.remove()};r.appendChild(x);
   host.appendChild(r);
 }
+var MK=[['label','Name, e.g. India 10Y G-Sec, previous close','w'],['value','Value, e.g. 6.612%'],['change','Change, e.g. -2 bp'],['date','Date, e.g. 5th Dec 2026'],['source','Source, e.g. Desk entry']];
 var WK=[['day','Day, e.g. Tue 8th Dec'],['text','What is happening','w']];
 var CB=[['bank','Bank, e.g. RBI'],['rate','Rate, e.g. 6.00%'],['action','Action, e.g. Raised 50 bp'],['date','Date, e.g. 4th Dec 2026']];
 var NW=[['tag','Tag, e.g. Economy'],['title','Headline','w'],['url','Link, starts with https://','w'],['source','Publisher'],['when','When, e.g. 2 hrs ago']];
 function addPt(v){var t=document.createElement('textarea');t.className='pt';t.value=v||'';t.placeholder='One plain sentence';$('points').appendChild(t)}
 $('addpt').onclick=function(){addPt('')};
-$('addwk').onclick=function(){row($('week'),WK)};$('addcb').onclick=function(){row($('cb'),CB)};$('addnw').onclick=function(){row($('news'),NW)};
+$('addmk').onclick=function(){row($('mk'),MK)};$('addwk').onclick=function(){row($('week'),WK)};$('addcb').onclick=function(){row($('cb'),CB)};$('addnw').onclick=function(){row($('news'),NW)};
 function collect(host,fields){var out=[];host.querySelectorAll('.r').forEach(function(r){var o={},any=false;fields.forEach(function(f){var v=r.querySelector('.'+f[0]).value.trim();o[f[0]]=v;if(v)any=true});if(any)out.push(o)});return out}
 $('make').onclick=function(){
   var pts=[].map.call(document.querySelectorAll('.pt'),function(t){return t.value.trim()}).filter(Boolean);
-  var d={updated:$('updated').value.trim(),heading:$('heading').value.trim()||'Today in the debt market',points:pts,view_title:$('vt').value.trim()||'What to watch',view_text:$('vx').value.trim(),week:collect($('week'),WK),central_banks:collect($('cb'),CB),news:collect($('news'),NW)};
+  var d={updated:$('updated').value.trim(),heading:$('heading').value.trim()||'Today in the debt market',points:pts,view_title:$('vt').value.trim()||'What to watch',view_text:$('vx').value.trim(),markets:collect($('mk'),MK),week:collect($('week'),WK),central_banks:collect($('cb'),CB),news:collect($('news'),NW)};
   $('out').value=JSON.stringify(d,null,2);$('msg').textContent='Ready. Now click Copy.';
 };
 $('copy').onclick=function(){var o=$('out');if(!o.value){$('msg').textContent='Click Make text first.';return}o.select();try{document.execCommand('copy');$('msg').textContent='Copied.'}catch(e){$('msg').textContent='Press Ctrl+C to copy.'}};
 fetch('data/content.json?v='+Date.now()).then(function(r){return r.json()}).then(function(d){
   $('heading').value=d.heading||'Today in the debt market';$('updated').value=d.updated||'';$('vt').value=d.view_title||'What to watch';$('vx').value=d.view_text||'';
   (d.points&&d.points.length?d.points:['']).forEach(addPt);
-  (d.week||[]).forEach(function(v){row($('week'),WK,v)});(d.central_banks||[]).forEach(function(v){row($('cb'),CB,v)});(d.news||[]).forEach(function(v){row($('news'),NW,v)});
+  (d.markets&&d.markets.length?d.markets:[{label:'India 10Y G-Sec, previous close',source:'Desk entry'}]).forEach(function(v){row($('mk'),MK,v)});(d.week||[]).forEach(function(v){row($('week'),WK,v)});(d.central_banks||[]).forEach(function(v){row($('cb'),CB,v)});(d.news||[]).forEach(function(v){row($('news'),NW,v)});
   if(!(d.week||[]).length)row($('week'),WK);if(!(d.central_banks||[]).length)row($('cb'),CB);if(!(d.news||[]).length)row($('news'),NW);
-}).catch(function(){addPt('');row($('week'),WK);row($('cb'),CB);row($('news'),NW)});
+}).catch(function(){addPt('');row($('mk'),MK,{label:'India 10Y G-Sec, previous close',source:'Desk entry'});row($('week'),WK);row($('cb'),CB);row($('news'),NW)});
 })();
 </script></body></html>

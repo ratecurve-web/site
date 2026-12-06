@@ -284,19 +284,28 @@ footer a{color:#7FD4CC}
     });
   }).catch(function () {});
 
-  get('desk').then(function (d) {
-    var box = $('desk-tiles'), n = 0;
-    (d.items || []).forEach(function (it) {
-      if (it.value === null || it.value === undefined || it.value === '') return;
-      var t = el('div', null, 'tile');
-      t.appendChild(el('div', it.label, 'l'));
-      t.appendChild(el('div', Number(it.value).toFixed(it.unit === '%' ? 3 : 2) + (it.unit || ''), 'v mono'));
-      var ch = '';
-      if (it.change_bp !== null && it.change_bp !== undefined && it.change_bp !== '') { var c = Number(it.change_bp); ch = (c > 0 ? '+' : c < 0 ? '−' : '') + Math.abs(c) + ' bp · '; }
-      t.appendChild(el('div', ch + (it.date ? 'As of ' + fdate(it.date) : '') + (it.source ? ' · ' + it.source : ''), 'n'));
-      box.appendChild(t); n++;
+  function tileFrom(it) {
+    var t = el('div', null, 'tile');
+    t.appendChild(el('div', it.label, 'l'));
+    t.appendChild(el('div', it.value, 'v mono'));
+    var n = [it.change, it.date ? 'As of ' + fdate(it.date) : '', it.source].filter(Boolean).join(' · ');
+    t.appendChild(el('div', n, 'n'));
+    return t;
+  }
+  get('content').catch(function () { return {}; }).then(function (c) {
+    var mk = (c.markets || []).filter(function (m) { return m && m.label && String(m.value || '').trim(); });
+    if (mk.length) return mk.map(function (m) { return { label: m.label, value: String(m.value).trim(), change: m.change, date: m.date, source: m.source }; });
+    return get('desk').then(function (d) {
+      return (d.items || []).filter(function (it) { return it.value !== null && it.value !== undefined && it.value !== ''; }).map(function (it) {
+        var ch = '';
+        if (it.change_bp !== null && it.change_bp !== undefined && it.change_bp !== '') { var q = Number(it.change_bp); ch = (q > 0 ? '+' : q < 0 ? '\u2212' : '') + Math.abs(q) + ' bp'; }
+        return { label: it.label, value: Number(it.value).toFixed(it.unit === '%' ? 3 : 2) + (it.unit || ''), change: ch, date: it.date, source: it.source };
+      });
     });
-    if (n) box.hidden = false;
+  }).then(function (items) {
+    var box = $('desk-tiles');
+    items.forEach(function (it) { box.appendChild(tileFrom(it)); });
+    if (items.length) box.hidden = false;
   }).catch(function () {});
 
   get('rates').then(function (d) {
