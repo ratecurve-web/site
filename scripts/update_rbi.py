@@ -154,44 +154,65 @@ def num(s):
     return float(s.replace(",", ""))
 
 
+def _amounts(text, start_pat, end_pats):
+    """All rupee amounts between a start label and the next label (handles wrapped lines)."""
+    m = re.search(start_pat, text, re.I)
+    if not m:
+        return []
+    seg = text[m.end():]
+    ends = [e.start() for e in (re.search(p, seg, re.I) for p in end_pats) if e]
+    if ends:
+        seg = seg[:min(ends)]
+    return [num(x) for x in re.findall(r"₹\s*([\d,]+(?:\.\d+)?)", seg)]
+
+
 def parse_gsec_cutoff(text):
-    """Parse the text of 'Government Stock - Auction Results: Cut-off'. Returns dict or None."""
-    names = re.findall(r"(\d+\.\d+)\s*%\s*(GS|FRB|SGrB)\s*(\d{4})", text)
+    """Parse 'Government Stock - Auction Results: Cut-off'. Handles 1 to 5 securities and wrapped lines."""
+    hdr_end = text.lower().find("notified amount")
+    head = text[:hdr_end] if hdr_end > 0 else text
+    names, pending = [], []
+    for m in re.finditer(r"(\d+\.\d+)\s*%\s*(GS|FRB|GOI)\b[ \t]*(\d{4})?", head):
+        coupon, kind, yr = m.group(1), m.group(2), m.group(3)
+        if kind == "GOI" and not yr:
+            pending.append(coupon)  # green bond: name wraps, year comes later as 'SGrB 2056'
+            continue
+        label = "%s%% %s %s" % (coupon, kind, yr or "")
+        label = label.strip()
+        if label not in names:
+            names.append(label)
+    for coupon, yr in zip(pending, re.findall(r"SGrB\s*(\d{4})", head)):
+        names.append("%s%% GOI SGrB %s" % (coupon, yr))
     if not names:
         return None
-    securities = []
-    for coupon, kind, year in names:
-        label = "%s%% %s %s" % (coupon, kind, year)
-        if label not in [s["name"] for s in securities]:
-            securities.append({"name": label})
-    n = len(securities)
+    n = len(names)
 
-    def amounts(line_re):
-        m = re.search(line_re + r".*", text)
-        if not m:
-            return []
-        line = m.group(0)
-        # amounts may spill onto the next line (e.g. '₹13,000' then 'crore')
-        return [num(x) for x in re.findall(r"₹\s*([\d,]+(?:\.\d+)?)", line)]
-
-    notified = amounts(r"Notified Amount")
-    accepted = amounts(r"Amount accepted")
-    cut = re.findall(r"([\d]{2,3}\.\d{2,4})\s*/\s*([\d]{1,2}\.\d{3,4})\s*%", text)
-    dev = re.search(r"Devolvement[^\n]*", text)
-    pr = re.search(r"Press Release:\s*([\d\-/]+)", text)
-
+    cut = re.findall(r"(\d{2,3}\.\d{2,4})\s*/\s*(\d{1,2}\.\d{3,4})\s*%", text)
     if len(cut) != n:
-        return None  # layout not understood: caller keeps it as a plain notice
-    for i, s in enumerate(securities):
-        s["cutoff_price"] = num(cut[i][0])
-        s["cutoff_yield"] = num(cut[i][1])
-        s["notified_cr"] = notified[i] if i < len(notified) else None
-        s["accepted_cr"] = accepted[i] if i < len(accepted) else None
-    return {
-        "securities": securities,
-        "devolvement": ("NIL" if dev and re.sub(r"[^A-Za-z]", "", re.sub(r"Devolvement.*?Dealers", "", dev.group(0), flags=re.I)).upper() in ("NIL", "NILNIL", "NILNILNIL") else (re.sub(r"\s{2,}", " ", dev.group(0)).strip() if dev else "")),
-        "press_release": pr.group(1) if pr else "",
-    }
+        return None  # layout not understood: caller logs the text so it can be fixed
+    notified = _amounts(text, r"Notified\s+Amount", [r"Cut[\s-]*off\s+Price"])
+    accepted = _amounts(text, r"Amount\s+accepted", [r"Devolvement"])
+    securities = []
+    for i, nm in enumerate(names):
+        price, yld = num(cut[i][0]), num(cut[i][1])
+        if not (30 < price < 200 and 2 < yld < 20):
+            return None
+        securities.append({
+            "name": nm, "cutoff_price": price, "cutoff_yield": yld,
+            "notified_cr": notified[i] if i < len(notified) else None,
+            "accepted_cr": accepted[i] if i < len(accepted) else None,
+        })
+    pr = re.search(r"Press Release:\s*([\d\-/]+)", text)
+    devolvement = ""
+    dm = re.search(r"Devolvement\s+on\s+Primary\s+Dealers", text, re.I)
+    if dm:
+        toks = []
+        for t in re.findall(r"[A-Za-z0-9,\.₹]+", text[dm.end(): dm.end() + 300]):
+            if t.upper() == "NIL" or re.fullmatch(r"₹?[\d,\.]+|crore", t, re.I):
+                toks.append(t)
+            else:
+                break
+        devolvement = "NIL" if toks and all(t.upper() == "NIL" for t in toks) else " ".join(toks)
+    return {"securities": securities, "devolvement": devolvement, "press_release": pr.group(1) if pr else ""}
 
 
 # ---------------------------------------------------------------- browser download
@@ -224,7 +245,7 @@ def download_pdf_text(pdf_url):
 # ---------------------------------------------------------------- main
 def build(items, auctions, fetch_text):
     """Update the auctions + notices structures. fetch_text(url) -> pdf text. Returns (auctions, notices)."""
-    skipped = list(auctions.get("skipped", []))
+    skipped = list(auctions.get("unreadable", []))
     known = {a["pdf_url"] for a in auctions.get("gsec", []) if a.get("pdf_url")} | set(skipped)
     gsec = list(auctions.get("gsec", []))
     todo = [it for it in items if GSEC_CUTOFF_RE.search(it["title"]) and it["pdf_url"] and it["pdf_url"] not in known]
@@ -249,7 +270,7 @@ def build(items, auctions, fetch_text):
             skipped.append(it["pdf_url"])  # do not retry every 15 minutes
         known.add(it["pdf_url"])
     gsec.sort(key=lambda a: (a.get("date", ""), a.get("press_release", "")), reverse=True)
-    out_auc = {"generated_at": now_iso(), "source": "Reserve Bank of India press releases", "gsec": gsec[:40], "skipped": skipped[-60:]}
+    out_auc = {"generated_at": now_iso(), "source": "Reserve Bank of India press releases", "gsec": gsec[:40], "unreadable": skipped[-60:]}
 
     notices = []
     for it in items:
@@ -279,7 +300,7 @@ def main():
     auctions = load_json("auctions.json", {"gsec": []})
 
     if a.check:
-        known = {x["pdf_url"] for x in auctions.get("gsec", []) if x.get("pdf_url")} | set(auctions.get("skipped", []))
+        known = {x["pdf_url"] for x in auctions.get("gsec", []) if x.get("pdf_url")} | set(auctions.get("unreadable", []))
         need = any(GSEC_CUTOFF_RE.search(i["title"]) and i["pdf_url"] and i["pdf_url"] not in known for i in items)
         line = "need_browser=%s" % ("true" if need else "false")
         print(line)
