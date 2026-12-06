@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-06 16:17 IST",
+ "generated_at": "2026-12-06 16:27 IST",
  "source": "Reserve Bank of India press releases",
  "gsec": [
   {
@@ -25,9 +25,45 @@
    ],
    "devolvement": "NIL",
    "press_release": "2026-2027/1643"
+  },
+  {
+   "date": "2026-11-27",
+   "title": "Government Stock - Auction Results: Cut-off",
+   "pdf_url": "https://rbidocs.rbi.org.in/rdocs/PressRelease/PDFs/PR1577116F7B075E724A60A2601E5393B88220.PDF",
+   "page_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64055",
+   "securities": [
+    {
+     "name": "6.20% GS 2029",
+     "cutoff_price": 98.05,
+     "cutoff_yield": 6.996,
+     "notified_cr": 9000.0,
+     "accepted_cr": 3677.495
+    },
+    {
+     "name": "6.57% GS 2033",
+     "cutoff_price": 96.3,
+     "cutoff_yield": 7.2736,
+     "notified_cr": 12000.0,
+     "accepted_cr": 12000.0
+    },
+    {
+     "name": "7.63% GS 2056",
+     "cutoff_price": 98.03,
+     "cutoff_yield": 7.7996,
+     "notified_cr": 9000.0,
+     "accepted_cr": 9000.0
+    },
+    {
+     "name": "7.50% GOI SGrB 2056",
+     "cutoff_price": 96.86,
+     "cutoff_yield": 7.7721,
+     "notified_cr": 3000.0,
+     "accepted_cr": 3000.0
+    }
+   ],
+   "devolvement": "NIL",
+   "press_release": "2026-2027/1577"
   }
  ],
- "skipped": [
-  "https://rbidocs.rbi.org.in/rdocs/PressRelease/PDFs/PR1577116F7B075E724A60A2601E5393B88220.PDF"
- ]
+ "unreadable": []
 }
