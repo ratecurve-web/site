@@ -1,8 +1,29 @@
 {
- "_help": "Edit the numbers below and commit. A tile shows only when value is not null. Put the real source in 'source'. Dates as YYYY-MM-DD. Delete or add blocks as you need; keep the commas.",
- "items": [
-  {"label": "India 10Y G-Sec, previous close", "value": null, "unit": "%", "change_bp": null, "date": "", "source": ""},
-  {"label": "India 5Y G-Sec, previous close", "value": null, "unit": "%", "change_bp": null, "date": "", "source": ""},
-  {"label": "India 10Y SDL, previous close", "value": null, "unit": "%", "change_bp": null, "date": "", "source": ""}
- ]
+  "_help": "Type today's numbers between the quotes. value = number only, e.g. 6.612. change_bp = change in basis points vs the day before, e.g. -2 or 3. date = the date of the close, typed like 5th Dec 2026. source = e.g. Desk entry. Leave value as null to hide a tile. Do not change anything else.",
+  "items": [
+    {
+      "label": "India 10Y G-Sec, previous close",
+      "value": null,
+      "unit": "%",
+      "change_bp": null,
+      "date": "",
+      "source": ""
+    },
+    {
+      "label": "India 5Y G-Sec, previous close",
+      "value": null,
+      "unit": "%",
+      "change_bp": null,
+      "date": "",
+      "source": ""
+    },
+    {
+      "label": "India 10Y SDL, previous close",
+      "value": null,
+      "unit": "%",
+      "change_bp": null,
+      "date": "",
+      "source": ""
+    }
+  ]
 }
