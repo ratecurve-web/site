@@ -1,11 +1,20 @@
 {
-  "_help": "Easiest way to fill this: open ratecurve.in/editor.html, type, click Copy, then paste here. Empty blocks stay hidden on the site.",
-  "updated": "",
+  "updated": "6th Dec 2026 ,8:00 PM",
   "heading": "Today in the debt market",
-  "points": [],
+  "points": [
+    "RBI is very hawkish on rates . since brent is trading below $95 market seems to be opening with positive bias ."
+  ],
   "view_title": "What to watch",
   "view_text": "",
-  "markets": [],
+  "markets": [
+    {
+      "label": "India 10Y G-Sec, previous close",
+      "value": "7.3105%",
+      "change": "2 bps",
+      "date": "5th Dec 2026",
+      "source": "Desk entry"
+    }
+  ],
   "week": [],
   "central_banks": [],
   "news": []
