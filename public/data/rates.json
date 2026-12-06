@@ -1,0 +1,13 @@
+{
+ "as_of": "2026-12-04",
+ "source": "RBI Monetary Policy Statement, 4 December 2026",
+ "source_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64116",
+ "stance": "Calibrated tightening",
+ "next_mpc": "3 to 5 February 2027",
+ "rates": [
+  {"label": "Policy repo rate", "value": 6.00, "note": "Raised 50 bp on 4 Dec 2026"},
+  {"label": "Standing Deposit Facility (SDF)", "value": 5.75},
+  {"label": "Marginal Standing Facility (MSF)", "value": 6.25},
+  {"label": "Bank Rate", "value": 6.25}
+ ]
+}

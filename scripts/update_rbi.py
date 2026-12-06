@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""RateCurve robot: reads the RBI press-release list and keeps public/data/*.json up to date.
+
+Modes
+  --check   Fast check with no browser. Prints need_browser=true/false (for GitHub Actions).
+  (default) Full run. Downloads any new G-Sec cut-off PDF with a headless browser and reads it.
+  --fixture-list FILE --fixture-pdf-text FILE   Offline test mode (no network).
+
+Data written: public/data/auctions.json, public/data/notices.json
+Only writes a file when its content really changed, so the site is rebuilt only when needed.
+"""
+import argparse
+import datetime as dt
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, "public", "data")
+LIST_URL = "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx"
+BASE = "https://www.rbi.org.in/Scripts/"
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+# Titles worth showing in the "RBI notices" list
+NOTICE_RE = re.compile(
+    r"auction|treasury bill|t-bill|government stock|state government securities|state development|"
+    r"open market operation|\bomo\b|variable rate|\bvrr\b|\bvrrr\b|repo|liquidity|monetary policy|"
+    r"weighted average|cut-off|calendar|switch|buyback|buy-back|conversion",
+    re.I,
+)
+GSEC_CUTOFF_RE = re.compile(r"government stock\s*-?\s*auction results\s*:?\s*cut-?off", re.I)
+
+
+# ---------------------------------------------------------------- helpers
+def load_json(name, default):
+    path = os.path.join(DATA, name)
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def save_if_changed(name, obj, ignore_keys=("generated_at",)):
+    """Write JSON only if something other than ignore_keys changed. Returns True if written."""
+    path = os.path.join(DATA, name)
+    old = load_json(name, None)
+
+    def strip(o):
+        return {k: v for k, v in o.items() if k not in ignore_keys} if isinstance(o, dict) else o
+
+    if old is not None and strip(old) == strip(obj):
+        return False
+    os.makedirs(DATA, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    return True
+
+
+def now_iso():
+    return dt.datetime.now(IST).strftime("%Y-%m-%d %H:%M IST")
+
+
+def fetch_list_html():
+    req = urllib.request.Request(LIST_URL, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=40) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+# ---------------------------------------------------------------- list page parsing
+DATE_RE = re.compile(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})\b")
+MONTHS = {m: i + 1 for i, m in enumerate(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])}
+
+
+def to_iso(m):
+    return "%04d-%02d-%02d" % (int(m.group(3)), MONTHS[m.group(1)], int(m.group(2)))
+
+
+def parse_list(page):
+    """Return a list of dicts: title, date (ISO or ''), page_url, pdf_url (or '').
+
+    The RBI list is plain HTML: date header rows, then one row per release with a title link
+    (BS_PressReleaseDisplay.aspx?prid=...) and a small PDF icon whose alt text is 'PDF - <title>'
+    preceded by the PDF href. We read it defensively and never crash on a layout surprise.
+    """
+    items = []
+    # position of every date header
+    dates = [(m.start(), to_iso(m)) for m in DATE_RE.finditer(page)]
+
+    def date_before(pos):
+        best = ""
+        for p, d in dates:
+            if p <= pos:
+                best = d
+            else:
+                break
+        return best
+
+    # title links
+    link_re = re.compile(
+        r"<a[^>]+href=['\"]([^'\"]*BS_PressReleaseDisplay\.aspx\?prid=\d+[^'\"]*)['\"][^>]*>(.*?)</a>",
+        re.I | re.S,
+    )
+    seen = set()
+    for m in link_re.finditer(page):
+        href, inner = m.group(1), m.group(2)
+        title = html.unescape(re.sub(r"<[^>]+>", " ", inner))
+        title = re.sub(r"\s+", " ", title).strip()
+        if not title or title.lower() in ("archives", "more"):
+            continue
+        url = href if href.startswith("http") else BASE + href.lstrip("/").replace("Scripts/", "")
+        if url in seen:
+            continue
+        seen.add(url)
+        # the PDF icon for this row sits shortly after the title link
+        tail = page[m.end(): m.end() + 900]
+        pdf = ""
+        pm = re.search(r"href=['\"]([^'\"]+\.pdf)['\"]", tail, re.I)
+        if pm:
+            pdf = pm.group(1)
+        items.append({"title": title, "date": date_before(m.start()), "page_url": url, "pdf_url": pdf})
+
+    # PDF links from the icon alt text (more reliable for the PDF itself)
+    pdfs = {}
+    for m in re.finditer(r"<img[^>]+alt=['\"]PDF - ([^'\"]*)['\"]", page, re.I):
+        before = page[max(0, m.start() - 500): m.start()]
+        hm = list(re.finditer(r"href=['\"]([^'\"]+)['\"]", before, re.I))
+        if hm:
+            pdfs[re.sub(r"\s+", " ", html.unescape(m.group(1))).strip()] = hm[-1].group(1)
+    for it in items:
+        if not it["pdf_url"] and it["title"] in pdfs:
+            it["pdf_url"] = pdfs[it["title"]]
+        if it["pdf_url"] and not it["pdf_url"].startswith("http"):
+            it["pdf_url"] = BASE + it["pdf_url"].lstrip("/")
+    return items
+
+
+# ---------------------------------------------------------------- PDF text parsing
+def num(s):
+    return float(s.replace(",", ""))
+
+
+def parse_gsec_cutoff(text):
+    """Parse the text of 'Government Stock - Auction Results: Cut-off'. Returns dict or None."""
+    names = re.findall(r"(\d+\.\d+)\s*%\s*(GS|FRB|SGrB)\s*(\d{4})", text)
+    if not names:
+        return None
+    securities = []
+    for coupon, kind, year in names:
+        label = "%s%% %s %s" % (coupon, kind, year)
+        if label not in [s["name"] for s in securities]:
+            securities.append({"name": label})
+    n = len(securities)
+
+    def amounts(line_re):
+        m = re.search(line_re + r".*", text)
+        if not m:
+            return []
+        line = m.group(0)
+        # amounts may spill onto the next line (e.g. '₹13,000' then 'crore')
+        return [num(x) for x in re.findall(r"₹\s*([\d,]+(?:\.\d+)?)", line)]
+
+    notified = amounts(r"Notified Amount")
+    accepted = amounts(r"Amount accepted")
+    cut = re.findall(r"([\d]{2,3}\.\d{2,4})\s*/\s*([\d]{1,2}\.\d{3,4})\s*%", text)
+    dev = re.search(r"Devolvement[^\n]*", text)
+    pr = re.search(r"Press Release:\s*([\d\-/]+)", text)
+
+    if len(cut) != n:
+        return None  # layout not understood: caller keeps it as a plain notice
+    for i, s in enumerate(securities):
+        s["cutoff_price"] = num(cut[i][0])
+        s["cutoff_yield"] = num(cut[i][1])
+        s["notified_cr"] = notified[i] if i < len(notified) else None
+        s["accepted_cr"] = accepted[i] if i < len(accepted) else None
+    return {
+        "securities": securities,
+        "devolvement": ("NIL" if dev and re.sub(r"[^A-Za-z]", "", re.sub(r"Devolvement.*?Dealers", "", dev.group(0), flags=re.I)).upper() in ("NIL", "NILNIL", "NILNILNIL") else (re.sub(r"\s{2,}", " ", dev.group(0)).strip() if dev else "")),
+        "press_release": pr.group(1) if pr else "",
+    }
+
+
+# ---------------------------------------------------------------- browser download
+def download_pdf_text(pdf_url):
+    """Download an RBI PDF with a real headless browser (plain curl is blocked) and return its text."""
+    from playwright.sync_api import sync_playwright  # imported late: only needed here
+
+    out = os.path.join(ROOT, "_tmp.pdf")
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        ctx = b.new_context(user_agent=UA, accept_downloads=True)
+        page = ctx.new_page()
+        page.goto("https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+                  wait_until="domcontentloaded", timeout=60000)
+        with page.expect_download(timeout=45000) as dl:
+            try:
+                page.goto(pdf_url, timeout=45000)
+            except Exception as e:  # "Download is starting" is expected
+                print("note:", str(e)[:100])
+        dl.value.save_as(out)
+        b.close()
+    r = subprocess.run(["pdftotext", "-layout", out, "-"], capture_output=True, text=True)
+    try:
+        os.remove(out)
+    except OSError:
+        pass
+    return r.stdout
+
+
+# ---------------------------------------------------------------- main
+def build(items, auctions, fetch_text):
+    """Update the auctions + notices structures. fetch_text(url) -> pdf text. Returns (auctions, notices)."""
+    known = {a["pdf_url"] for a in auctions.get("gsec", []) if a.get("pdf_url")}
+    gsec = list(auctions.get("gsec", []))
+    for it in items:
+        if GSEC_CUTOFF_RE.search(it["title"]) and it["pdf_url"] and it["pdf_url"] not in known:
+            try:
+                parsed = parse_gsec_cutoff(fetch_text(it["pdf_url"]))
+            except Exception as e:
+                print("PDF failed:", it["pdf_url"], str(e)[:150])
+                parsed = None
+            if parsed:
+                gsec.append({
+                    "date": it["date"], "title": it["title"], "pdf_url": it["pdf_url"],
+                    "page_url": it["page_url"], **parsed,
+                })
+                known.add(it["pdf_url"])
+            else:
+                print("Could not read:", it["pdf_url"])
+    gsec.sort(key=lambda a: (a.get("date", ""), a.get("press_release", "")), reverse=True)
+    out_auc = {"generated_at": now_iso(), "source": "Reserve Bank of India press releases", "gsec": gsec[:40]}
+
+    notices = []
+    for it in items:
+        if NOTICE_RE.search(it["title"]):
+            notices.append({"date": it["date"], "title": it["title"], "url": it["page_url"]})
+    out_not = {"generated_at": now_iso(), "source": "Reserve Bank of India press releases", "items": notices[:30]}
+    return out_auc, out_not
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--fixture-list")
+    ap.add_argument("--fixture-pdf-text")
+    a = ap.parse_args()
+
+    page = open(a.fixture_list, encoding="utf-8").read() if a.fixture_list else fetch_list_html()
+    items = parse_list(page)
+    print("Parsed %d releases from list page." % len(items))
+    auctions = load_json("auctions.json", {"gsec": []})
+
+    if a.check:
+        known = {x["pdf_url"] for x in auctions.get("gsec", []) if x.get("pdf_url")}
+        need = any(GSEC_CUTOFF_RE.search(i["title"]) and i["pdf_url"] and i["pdf_url"] not in known for i in items)
+        line = "need_browser=%s" % ("true" if need else "false")
+        print(line)
+        gh = os.environ.get("GITHUB_OUTPUT")
+        if gh:
+            with open(gh, "a") as f:
+                f.write(line + "\n")
+        # notices can still be refreshed without a browser
+        _, notes = build(items, auctions, lambda u: "")
+        print("notices updated:", save_if_changed("notices.json", notes))
+        return
+
+    if a.fixture_pdf_text:
+        fetch = lambda u: open(a.fixture_pdf_text, encoding="utf-8").read()
+    else:
+        fetch = download_pdf_text
+    new_auc, new_not = build(items, auctions, fetch)
+    print("auctions updated:", save_if_changed("auctions.json", new_auc))
+    print("notices updated:", save_if_changed("notices.json", new_not))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:  # never leave a half-written state; Actions will email on failure
+        print("ERROR:", e)
+        sys.exit(1)
