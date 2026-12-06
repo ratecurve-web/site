@@ -1,0 +1,45 @@
+name: RBI pdf test 2
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Try four ways to fetch the PDF
+        run: |
+          set +e
+          sudo apt-get install -y -qq poppler-utils > /dev/null
+          python3 - <<'PY'
+          import re, subprocess, urllib.parse
+          UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+          base = "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx"
+          subprocess.run(["curl", "-s", "-L", "-m", "60", "-A", UA, base, "-o", "pr.html"])
+          html = open("pr.html", encoding="utf-8", errors="ignore").read()
+          url = None
+          for m in re.finditer(r"<img alt='PDF - ([^']*)'", html):
+              if "Cut-off" in m.group(1):
+                  chunk = html[max(0, m.start() - 500):m.start()]
+                  hrefs = re.findall(r"href=['\"]?([^'\" >]+)", chunk)
+                  if hrefs:
+                      url = urllib.parse.urljoin("https://www.rbi.org.in/Scripts/", hrefs[-1])
+                      break
+          print("Testing:", url)
+          variants = {
+              "A: browser-like": ["-A", UA],
+              "B: with Referer and Accept": ["-A", UA, "-e", base, "-H", "Accept: application/pdf,*/*"],
+              "C: HTTP/1.1": ["--http1.1", "-A", UA, "-e", base],
+              "D: plain curl": [],
+          }
+          for name, extra in variants.items():
+              out = subprocess.run(["curl", "-s", "-L", "-m", "60", "-o", "t.bin", "-w", "%{http_code} | %{content_type} | %{size_download} bytes"] + extra + [url], capture_output=True, text=True).stdout
+              head = open("t.bin", "rb").read(400)
+              print("\n---", name, "->", out)
+              if head.startswith(b"%PDF"):
+                  print("REAL PDF received")
+                  r = subprocess.run(["pdftotext", "-layout", "t.bin", "-"], capture_output=True, text=True)
+                  lines = [l for l in r.stdout.splitlines() if l.strip()]
+                  print("\n".join(lines[:25]))
+              else:
+                  txt = re.sub(r"\s+", " ", head.decode("utf-8", "ignore"))
+                  print("Not a PDF. Starts with:", txt[:300])
+          PY
