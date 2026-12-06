@@ -224,25 +224,32 @@ def download_pdf_text(pdf_url):
 # ---------------------------------------------------------------- main
 def build(items, auctions, fetch_text):
     """Update the auctions + notices structures. fetch_text(url) -> pdf text. Returns (auctions, notices)."""
-    known = {a["pdf_url"] for a in auctions.get("gsec", []) if a.get("pdf_url")}
+    skipped = list(auctions.get("skipped", []))
+    known = {a["pdf_url"] for a in auctions.get("gsec", []) if a.get("pdf_url")} | set(skipped)
     gsec = list(auctions.get("gsec", []))
-    for it in items:
-        if GSEC_CUTOFF_RE.search(it["title"]) and it["pdf_url"] and it["pdf_url"] not in known:
-            try:
-                parsed = parse_gsec_cutoff(fetch_text(it["pdf_url"]))
-            except Exception as e:
-                print("PDF failed:", it["pdf_url"], str(e)[:150])
-                parsed = None
-            if parsed:
-                gsec.append({
-                    "date": it["date"], "title": it["title"], "pdf_url": it["pdf_url"],
-                    "page_url": it["page_url"], **parsed,
-                })
-                known.add(it["pdf_url"])
-            else:
-                print("Could not read:", it["pdf_url"])
+    todo = [it for it in items if GSEC_CUTOFF_RE.search(it["title"]) and it["pdf_url"] and it["pdf_url"] not in known]
+    for it in todo[:6]:  # newest first; cap work per run
+        text = ""
+        try:
+            text = fetch_text(it["pdf_url"])
+            parsed = parse_gsec_cutoff(text)
+        except Exception as e:
+            print("PDF failed:", it["pdf_url"], str(e)[:150])
+            parsed = None
+        if parsed:
+            gsec.append({
+                "date": it["date"], "title": it["title"], "pdf_url": it["pdf_url"],
+                "page_url": it["page_url"], **parsed,
+            })
+        else:
+            print("Could not read:", it["pdf_url"], "(dated %s)" % it["date"])
+            print("PDFTEXT>>>")
+            print(text[:1800])
+            print("<<<PDFTEXT")
+            skipped.append(it["pdf_url"])  # do not retry every 15 minutes
+        known.add(it["pdf_url"])
     gsec.sort(key=lambda a: (a.get("date", ""), a.get("press_release", "")), reverse=True)
-    out_auc = {"generated_at": now_iso(), "source": "Reserve Bank of India press releases", "gsec": gsec[:40]}
+    out_auc = {"generated_at": now_iso(), "source": "Reserve Bank of India press releases", "gsec": gsec[:40], "skipped": skipped[-60:]}
 
     notices = []
     for it in items:
@@ -272,7 +279,7 @@ def main():
     auctions = load_json("auctions.json", {"gsec": []})
 
     if a.check:
-        known = {x["pdf_url"] for x in auctions.get("gsec", []) if x.get("pdf_url")}
+        known = {x["pdf_url"] for x in auctions.get("gsec", []) if x.get("pdf_url")} | set(auctions.get("skipped", []))
         need = any(GSEC_CUTOFF_RE.search(i["title"]) and i["pdf_url"] and i["pdf_url"] not in known for i in items)
         line = "need_browser=%s" % ("true" if need else "false")
         print(line)
