@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-06 12:00 IST",
+ "generated_at": "2026-12-06 16:17 IST",
  "source": "Reserve Bank of India press releases",
  "gsec": [
   {
@@ -8,11 +8,26 @@
    "pdf_url": "https://rbidocs.rbi.org.in/rdocs/PressRelease/PDFs/PR164335641F87EAB840B5B6A4DECAB7BF228F.PDF",
    "page_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
    "securities": [
-    {"name": "7.06% GS 2041", "cutoff_price": 95.78, "cutoff_yield": 7.5394, "notified_cr": 23000.0, "accepted_cr": 23000.0},
-    {"name": "7.43% GS 2076", "cutoff_price": 94.16, "cutoff_yield": 7.9009, "notified_cr": 13000.0, "accepted_cr": 13000.0}
+    {
+     "name": "7.06% GS 2041",
+     "cutoff_price": 95.78,
+     "cutoff_yield": 7.5394,
+     "notified_cr": 23000.0,
+     "accepted_cr": 23000.0
+    },
+    {
+     "name": "7.43% GS 2076",
+     "cutoff_price": 94.16,
+     "cutoff_yield": 7.9009,
+     "notified_cr": 13000.0,
+     "accepted_cr": 13000.0
+    }
    ],
    "devolvement": "NIL",
    "press_release": "2026-2027/1643"
   }
+ ],
+ "skipped": [
+  "https://rbidocs.rbi.org.in/rdocs/PressRelease/PDFs/PR1577116F7B075E724A60A2601E5393B88220.PDF"
  ]
 }
