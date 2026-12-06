@@ -104,12 +104,12 @@ def parse_list(page):
 
     # title links
     link_re = re.compile(
-        r"<a[^>]+href=['\"]([^'\"]*prid=\d+[^'\"]*)['\"][^>]*>(.*?)</a>",
+        r"<a[^>]+href=(['\"]?)([^'\" >]*prid=\d+[^'\" >]*)\1[^>]*>(.*?)</a>",
         re.I | re.S,
     )
     seen = set()
     for m in link_re.finditer(page):
-        href, inner = m.group(1), m.group(2)
+        href, inner = m.group(2), m.group(3)
         title = html.unescape(re.sub(r"<[^>]+>", " ", inner))
         title = re.sub(r"\s+", " ", title).strip()
         if not title or title.lower() in ("archives", "more"):
@@ -123,10 +123,13 @@ def parse_list(page):
         if url in seen:
             continue
         seen.add(url)
-        # the PDF icon for this row sits shortly after the title link
-        tail = page[m.end(): m.end() + 900]
+        # the PDF link for this row sits in the same table row, after the title link
+        tail = page[m.end(): m.end() + 1500]
+        end = tail.find("</tr>")
+        if end != -1:
+            tail = tail[:end]
         pdf = ""
-        pm = re.search(r"href=['\"]([^'\"]+\.pdf)['\"]", tail, re.I)
+        pm = re.search(r"href=['\"]?([^'\" >]+\.pdf)['\"]?", tail, re.I)
         if pm:
             pdf = pm.group(1)
         items.append({"title": title, "date": date_before(m.start()), "page_url": url, "pdf_url": pdf})
