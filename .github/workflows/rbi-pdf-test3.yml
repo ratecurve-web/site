@@ -1,0 +1,73 @@
+name: RBI pdf test 3
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Part 1 - read the RBI detail page text
+        run: |
+          set +e
+          python3 - <<'PY'
+          import re, subprocess, urllib.parse, html as H
+          UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+          base = "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx"
+          subprocess.run(["curl", "-s", "-L", "-m", "60", "-A", UA, base, "-o", "pr.html"])
+          page = open("pr.html", encoding="utf-8", errors="ignore").read()
+          m = re.search(r"<a[^>]*href=['\"]?([^'\" >]+)['\"]?[^>]*>\s*Government Stock - Auction Results: Cut-off\s*</a>", page)
+          if not m:
+              print("title link not found")
+          else:
+              url = urllib.parse.urljoin("https://www.rbi.org.in/Scripts/", m.group(1))
+              print("Detail page:", url)
+              subprocess.run(["curl", "-s", "-L", "-m", "60", "-A", UA, url, "-o", "d.html"])
+              d = open("d.html", encoding="utf-8", errors="ignore").read()
+              d = re.sub(r"(?is)<(script|style).*?</\1>", " ", d)
+              t = H.unescape(re.sub(r"<[^>]+>", "\n", d))
+              lines = [l.strip() for l in t.splitlines() if l.strip()]
+              print("text lines:", len(lines))
+              print("\n".join(lines[:45]))
+          PY
+      - name: Part 2 - real browser fetch of the PDF
+        run: |
+          set +e
+          sudo apt-get install -y -qq poppler-utils > /dev/null
+          python3 -m pip install -q playwright || python3 -m pip install -q --break-system-packages playwright
+          python3 -m playwright install --with-deps chromium > /dev/null 2>&1
+          python3 - <<'PY'
+          import re, subprocess, urllib.parse
+          from playwright.sync_api import sync_playwright
+          UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+          base = "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx"
+          with sync_playwright() as p:
+              b = p.chromium.launch()
+              ctx = b.new_context(user_agent=UA, accept_downloads=True)
+              page = ctx.new_page()
+              page.goto(base, wait_until="domcontentloaded", timeout=60000)
+              html = page.content()
+              url = None
+              for m in re.finditer(r"<img alt=['\"]PDF - ([^'\"]*)['\"]", html):
+                  if "Cut-off" in m.group(1):
+                      chunk = html[max(0, m.start() - 500):m.start()]
+                      hrefs = re.findall(r"href=['\"]?([^'\" >]+)", chunk)
+                      if hrefs:
+                          url = urllib.parse.urljoin("https://www.rbi.org.in/Scripts/", hrefs[-1])
+                          break
+              print("Testing:", url)
+              try:
+                  with page.expect_download(timeout=45000) as dl:
+                      try:
+                          page.goto(url, timeout=45000)
+                      except Exception as e:
+                          print("goto note:", str(e)[:120])
+                  dl.value.save_as("t.pdf")
+                  print("DOWNLOAD OK")
+              except Exception as e:
+                  print("No download:", str(e)[:200])
+                  print("Page now starts with:", re.sub(r"\s+", " ", page.content())[:300])
+              b.close()
+          r = subprocess.run(["pdftotext", "-layout", "t.pdf", "-"], capture_output=True, text=True)
+          lines = [l for l in r.stdout.splitlines() if l.strip()]
+          print("PDF text lines:", len(lines))
+          print("\n".join(lines[:30]))
+          PY
