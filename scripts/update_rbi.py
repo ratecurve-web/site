@@ -104,7 +104,7 @@ def parse_list(page):
 
     # title links
     link_re = re.compile(
-        r"<a[^>]+href=['\"]([^'\"]*BS_PressReleaseDisplay\.aspx\?prid=\d+[^'\"]*)['\"][^>]*>(.*?)</a>",
+        r"<a[^>]+href=['\"]([^'\"]*prid=\d+[^'\"]*)['\"][^>]*>(.*?)</a>",
         re.I | re.S,
     )
     seen = set()
@@ -114,7 +114,12 @@ def parse_list(page):
         title = re.sub(r"\s+", " ", title).strip()
         if not title or title.lower() in ("archives", "more"):
             continue
-        url = href if href.startswith("http") else BASE + href.lstrip("/").replace("Scripts/", "")
+        if href.startswith("http"):
+            url = href
+        elif href.startswith("/"):
+            url = "https://www.rbi.org.in" + href
+        else:
+            url = BASE + href.replace("Scripts/", "").lstrip("/")
         if url in seen:
             continue
         seen.add(url)
@@ -254,6 +259,13 @@ def main():
     page = open(a.fixture_list, encoding="utf-8").read() if a.fixture_list else fetch_list_html()
     items = parse_list(page)
     print("Parsed %d releases from list page." % len(items))
+    if not items:
+        # Diagnostics so the layout can be fixed, then stop WITHOUT touching any data file.
+        print("DIAG page length:", len(page), "| 'prid=' count:", page.count("prid="), "| '.pdf' count:", page.lower().count(".pdf"))
+        print("DIAG start of page:", re.sub(r"\s+", " ", page[:400]))
+        for m in list(re.finditer(r"prid=", page))[:3]:
+            print("DIAG around prid:", re.sub(r"\s+", " ", page[max(0, m.start() - 200): m.start() + 250]))
+        sys.exit(1)
     auctions = load_json("auctions.json", {"gsec": []})
 
     if a.check:
