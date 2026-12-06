@@ -1,0 +1,8 @@
+{
+ "_help": "Edit the numbers below and commit. A tile shows only when value is not null. Put the real source in 'source'. Dates as YYYY-MM-DD. Delete or add blocks as you need; keep the commas.",
+ "items": [
+  {"label": "India 10Y G-Sec, previous close", "value": null, "unit": "%", "change_bp": null, "date": "", "source": ""},
+  {"label": "India 5Y G-Sec, previous close", "value": null, "unit": "%", "change_bp": null, "date": "", "source": ""},
+  {"label": "India 10Y SDL, previous close", "value": null, "unit": "%", "change_bp": null, "date": "", "source": ""}
+ ]
+}
