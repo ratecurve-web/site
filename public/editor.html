@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>RateCurve editor</title>
+<style>
+body{font:15px/1.5 system-ui,Arial,sans-serif;background:#F7F5EF;color:#0F1B2D;margin:0;padding:20px}
+.w{max-width:860px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px} h2{font-size:15px;margin:22px 0 8px;text-transform:uppercase;letter-spacing:.05em;color:#4A5565}
+.box{background:#fff;border:1px solid #DAD6CB;border-radius:10px;padding:14px;margin-bottom:12px}
+label{display:block;font-weight:600;font-size:13px;margin:8px 0 3px}
+input,textarea{width:100%;box-sizing:border-box;border:1px solid #9AA5B5;border-radius:6px;padding:8px;font:14px system-ui,Arial,sans-serif}
+textarea{min-height:64px}
+.r{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap} .r>*{flex:1 1 140px} .r .wide{flex:3 1 260px}
+button{border:1px solid #0F1B2D;background:#fff;border-radius:999px;padding:8px 16px;font:600 14px system-ui;cursor:pointer}
+button.p{background:#0F7A63;border-color:#0F7A63;color:#fff;font-size:16px;padding:12px 22px}
+.x{flex:0 0 auto!important;padding:6px 12px}
+.hint{font-size:13px;color:#4A5565;margin:2px 0 8px}
+#out{font:12px ui-monospace,Menlo,monospace;min-height:160px;background:#F1EFE8}
+ol{margin:6px 0 0;padding-left:20px;font-size:14px}
+</style></head><body><div class="w">
+<h1>RateCurve editor</h1>
+<p class="hint">Fill in what you want to show. Leave a block empty to hide it. When done, click <b>Make text</b>, then <b>Copy</b>, and paste into <code>content.json</code> on GitHub. Nothing is saved from this page.</p>
+
+<h2>Daily note</h2><div class="box">
+<label>Heading</label><input id="heading">
+<label>Date and time of note (type as you like, e.g. 7th Dec 2026, 9:05 am)</label><input id="updated">
+<label>Points (one box per point)</label><div id="points"></div><button type="button" id="addpt">Add point</button>
+<label>Extra line title (e.g. What to watch)</label><input id="vt">
+<label>Extra line text (optional)</label><textarea id="vx"></textarea>
+</div>
+
+<h2>This week ahead</h2><div class="box"><div id="week"></div><button type="button" id="addwk">Add item</button></div>
+<h2>Central banks</h2><div class="box"><div id="cb"></div><button type="button" id="addcb">Add bank</button></div>
+<h2>Headlines (link only, do not paste article text)</h2><div class="box"><div id="news"></div><button type="button" id="addnw">Add headline</button></div>
+
+<p><button type="button" class="p" id="make">Make text</button> <button type="button" id="copy">Copy</button> <span id="msg" class="hint"></span></p>
+<textarea id="out" readonly placeholder="Your text appears here"></textarea>
+<div class="box"><b>How to publish</b><ol>
+<li>GitHub, open your repo, then <b>public</b>, then <b>data</b>, then <b>content.json</b>.</li>
+<li>Click the pencil icon, select everything (Ctrl+A), paste (Ctrl+V).</li>
+<li>Click <b>Commit changes</b>. The site updates in about 3 minutes.</li></ol></div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function inp(cls,ph,val){var e=document.createElement('input');e.className=cls;e.placeholder=ph;e.value=val||'';return e}
+function row(host,fields,vals){
+  var r=document.createElement('div');r.className='r';
+  fields.forEach(function(f,i){var e=inp(f[0]+(f[2]?' wide':''),f[1],vals&&vals[f[0]]);r.appendChild(e)});
+  var x=document.createElement('button');x.type='button';x.className='x';x.textContent='Remove';x.onclick=function(){r.remove()};r.appendChild(x);
+  host.appendChild(r);
+}
+var WK=[['day','Day, e.g. Tue 8th Dec'],['text','What is happening','w']];
+var CB=[['bank','Bank, e.g. RBI'],['rate','Rate, e.g. 6.00%'],['action','Action, e.g. Raised 50 bp'],['date','Date, e.g. 4th Dec 2026']];
+var NW=[['tag','Tag, e.g. Economy'],['title','Headline','w'],['url','Link, starts with https://','w'],['source','Publisher'],['when','When, e.g. 2 hrs ago']];
+function addPt(v){var t=document.createElement('textarea');t.className='pt';t.value=v||'';t.placeholder='One plain sentence';$('points').appendChild(t)}
+$('addpt').onclick=function(){addPt('')};
+$('addwk').onclick=function(){row($('week'),WK)};$('addcb').onclick=function(){row($('cb'),CB)};$('addnw').onclick=function(){row($('news'),NW)};
+function collect(host,fields){var out=[];host.querySelectorAll('.r').forEach(function(r){var o={},any=false;fields.forEach(function(f){var v=r.querySelector('.'+f[0]).value.trim();o[f[0]]=v;if(v)any=true});if(any)out.push(o)});return out}
+$('make').onclick=function(){
+  var pts=[].map.call(document.querySelectorAll('.pt'),function(t){return t.value.trim()}).filter(Boolean);
+  var d={updated:$('updated').value.trim(),heading:$('heading').value.trim()||'Today in the debt market',points:pts,view_title:$('vt').value.trim()||'What to watch',view_text:$('vx').value.trim(),week:collect($('week'),WK),central_banks:collect($('cb'),CB),news:collect($('news'),NW)};
+  $('out').value=JSON.stringify(d,null,2);$('msg').textContent='Ready. Now click Copy.';
+};
+$('copy').onclick=function(){var o=$('out');if(!o.value){$('msg').textContent='Click Make text first.';return}o.select();try{document.execCommand('copy');$('msg').textContent='Copied.'}catch(e){$('msg').textContent='Press Ctrl+C to copy.'}};
+fetch('data/content.json?v='+Date.now()).then(function(r){return r.json()}).then(function(d){
+  $('heading').value=d.heading||'Today in the debt market';$('updated').value=d.updated||'';$('vt').value=d.view_title||'What to watch';$('vx').value=d.view_text||'';
+  (d.points&&d.points.length?d.points:['']).forEach(addPt);
+  (d.week||[]).forEach(function(v){row($('week'),WK,v)});(d.central_banks||[]).forEach(function(v){row($('cb'),CB,v)});(d.news||[]).forEach(function(v){row($('news'),NW,v)});
+  if(!(d.week||[]).length)row($('week'),WK);if(!(d.central_banks||[]).length)row($('cb'),CB);if(!(d.news||[]).length)row($('news'),NW);
+}).catch(function(){addPt('');row($('week'),WK);row($('cb'),CB);row($('news'),NW)});
+})();
+</script></body></html>
