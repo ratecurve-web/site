@@ -1,0 +1,49 @@
+name: Update RBI data
+
+on:
+  schedule:
+    - cron: "*/15 3-13 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-rbi
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Quick check (no browser)
+        id: check
+        run: python3 scripts/update_rbi.py --check
+
+      - name: Install browser tools (only when a new result must be read)
+        if: steps.check.outputs.need_browser == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils
+          python3 -m pip install -q playwright || python3 -m pip install -q --break-system-packages playwright
+          python3 -m playwright install --with-deps chromium > /dev/null 2>&1
+
+      - name: Read new results
+        if: steps.check.outputs.need_browser == 'true'
+        run: python3 scripts/update_rbi.py
+
+      - name: Save changes
+        run: |
+          git config user.name "ratecurve-bot"
+          git config user.email "desk@ratecurve.in"
+          git add public/data
+          if git diff --cached --quiet; then
+            echo "No change."
+          else
+            git commit -m "Update RBI data"
+            git pull --rebase -q
+            git push
+          fi
