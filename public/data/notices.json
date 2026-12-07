@@ -1,9 +1,14 @@
 {
- "generated_at": "2026-12-07 10:57 IST",
+ "generated_at": "2026-12-07 12:22 IST",
  "source": "Reserve Bank of India press releases",
  "items": [
   {
    "date": "2026-12-07",
+   "title": "RBI to conduct Second Overnight Variable Rate Repo (VRR) auction under LAF on December 07, 2026",
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64137"
+  },
+  {
+   "date": "2026-12-05",
    "title": "Result of the Overnight Variable Rate Repo (VRR) auction held on December 07, 2026",
    "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64134"
   },
@@ -146,11 +151,6 @@
    "date": "2026-11-30",
    "title": "Result of the Overnight Variable Rate Repo (VRR) auction held on November 30, 2026",
    "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64064"
-  },
-  {
-   "date": "2026-11-27",
-   "title": "RBI to conduct Overnight Variable Rate Repo (VRR) auction under LAF on November 30, 2026",
-   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64061"
   }
  ]
 }
