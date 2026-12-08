@@ -1,17 +1,17 @@
 {
-  "updated": "6th Dec 2026 ,8:00 PM",
+  "updated": "8th Dec 2026 ,8:00 AM",
   "heading": "Today in the debt market",
   "points": [
-    "RBI is very hawkish on rates . since brent is trading below $95 market seems to be opening with positive bias ."
+    "Indian G-Sec yields are likely to open steady to slightly firm today. The 10Y closed at 7.2856% yesterday. Brent has eased to $89 from $92 and the US 10Y is below 5%, which is a relief for the market. The ₹32,000 cr SDL auction is heavy supply that may cap gains. RBI's new 10Y benchmark (2036) also takes effect, so expect some noise as liquidity moves to the new paper."
   ],
   "view_title": "What to watch",
-  "view_text": "",
+  "view_text": "SDL auction cutoff that will be announced around 3 PM",
   "markets": [
     {
       "label": "India 10Y G-Sec, previous close",
-      "value": "7.3105%",
-      "change": "2 bps",
-      "date": "5th Dec 2026",
+      "value": "7.2856%",
+      "change": "-2.50 bps",
+      "date": "7th Dec 2026",
       "source": "Desk entry"
     }
   ],
