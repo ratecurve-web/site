@@ -1,7 +1,12 @@
 {
- "generated_at": "2026-12-07 19:22 IST",
+ "generated_at": "2026-12-08 11:42 IST",
  "source": "Reserve Bank of India press releases",
  "items": [
+  {
+   "date": "2026-12-08",
+   "title": "Result of the 14-day Variable Rate Repo (VRR) auction held on December 08, 2026",
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64147"
+  },
   {
    "date": "2026-12-07",
    "title": "RBI to conduct 14-day Variable Rate Repo (VRR) auction under LAF on December 08, 2026",
@@ -146,11 +151,6 @@
    "date": "2026-12-01",
    "title": "Auction of Government of India Dated Securities",
    "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64083"
-  },
-  {
-   "date": "2026-11-15",
-   "title": "RBI publishes Payment System Report, June 2026",
-   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64069"
   }
  ]
 }
