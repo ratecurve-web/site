@@ -1,7 +1,12 @@
 {
- "generated_at": "2026-12-09 13:31 IST",
+ "generated_at": "2026-12-09 15:34 IST",
  "source": "Reserve Bank of India press releases",
  "items": [
+  {
+   "date": "2026-12-09",
+   "title": "Treasury Bills: Full Auction Result",
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64156"
+  },
   {
    "date": "2026-12-09",
    "title": "91-Day, 182-Day and 364-Day T-Bill Auction Result: Cut-off",
@@ -146,11 +151,6 @@
    "date": "2026-12-01",
    "title": "RBI to conduct Overnight Variable Rate Repo (VRR) auction under LAF on December 02, 2026",
    "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64096"
-  },
-  {
-   "date": "2026-11-30",
-   "title": "State Government Securities - Full Auction Result",
-   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64092"
   }
  ]
 }
