@@ -1,7 +1,12 @@
 {
- "generated_at": "2026-12-10 12:00 IST",
+ "generated_at": "2026-12-11 10:03 IST",
  "source": "Reserve Bank of India press releases",
  "items": [
+  {
+   "date": "2026-12-11",
+   "title": "Result of Underwriting Auction conducted on December 11, 2026",
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64176"
+  },
   {
    "date": "2026-11-06",
    "title": "Underwriting Auction for sale of Government Security for ₹34,000 crore on December 11, 2026",
@@ -116,41 +121,6 @@
    "date": "2026-12-04",
    "title": "Result of the Overnight Variable Rate Repo (VRR) auction held on December 03, 2026",
    "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64109"
-  },
-  {
-   "date": "2026-12-02",
-   "title": "RBI to conduct Overnight Variable Rate Repo (VRR) auction under LAF on December 03, 2026",
-   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64106"
-  },
-  {
-   "date": "2026-12-03",
-   "title": "RBI releases Annual Report of Ombudsman Scheme, 2025-26",
-   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64104"
-  },
-  {
-   "date": "2026-12-03",
-   "title": "Treasury Bills: Full Auction Result",
-   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64103"
-  },
-  {
-   "date": "2026-12-03",
-   "title": "91-Day, 182-Day and 364-Day T-Bill Auction Result: Cut-off",
-   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64102"
-  },
-  {
-   "date": "2026-12-03",
-   "title": "Result of the Second Overnight Variable Rate Repo (VRR) auction held on December 02, 2026",
-   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64100"
-  },
-  {
-   "date": "2026-12-02",
-   "title": "RBI to conduct Second Overnight Variable Rate Repo (VRR) auction under LAF on December 02, 2026",
-   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64099"
-  },
-  {
-   "date": "2026-12-02",
-   "title": "Result of the Overnight Variable Rate Repo (VRR) auction held on December 02, 2026",
-   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64098"
   }
  ]
 }
