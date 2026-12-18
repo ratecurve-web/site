@@ -1,7 +1,31 @@
 {
- "generated_at": "2026-12-11 13:57 IST",
+ "generated_at": "2026-12-18 14:46 IST",
  "source": "Reserve Bank of India press releases",
  "gsec": [
+  {
+   "date": "2026-12-18",
+   "title": "Government Stock - Auction Results: Cut-off",
+   "pdf_url": "https://rbidocs.rbi.org.in/rdocs/PressRelease/PDFs/PR174031DFAAFE3E0E4C76BF233C3BF866C2B3.PDF",
+   "page_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64218",
+   "securities": [
+    {
+     "name": "6.53% GS 2031",
+     "cutoff_price": 97.59,
+     "cutoff_yield": 7.1378,
+     "notified_cr": 19000.0,
+     "accepted_cr": 19000.0
+    },
+    {
+     "name": "7.71% GS 2066",
+     "cutoff_price": 99.38,
+     "cutoff_yield": 7.7597,
+     "notified_cr": 14000.0,
+     "accepted_cr": 14000.0
+    }
+   ],
+   "devolvement": "",
+   "press_release": "2026-2027/1740"
+  },
   {
    "date": "2026-12-04",
    "title": "Government Stock - Auction Results: Cut-off",
